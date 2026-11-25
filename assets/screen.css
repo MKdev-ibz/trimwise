@@ -1,0 +1,102 @@
+.trimwise .trimwise-intro {
+	max-width: 760px;
+	font-size: 14px;
+}
+
+.trimwise-card {
+	background: #fff;
+	border: 1px solid #dcdcde;
+	border-radius: 4px;
+	padding: 4px 20px 16px;
+	margin: 16px 0;
+	max-width: 1100px;
+}
+
+.trimwise-card h2 {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+
+.trimwise-card h2.trimwise-inline {
+	display: inline-flex;
+	margin: 12px 0;
+}
+
+.trimwise-step {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 26px;
+	height: 26px;
+	border-radius: 50%;
+	background: #2271b1;
+	color: #fff;
+	font-size: 13px;
+}
+
+.trimwise-context {
+	margin: 12px 0;
+}
+
+.trimwise-context > summary {
+	cursor: pointer;
+	padding: 6px 0;
+}
+
+.trimwise-src {
+	word-break: break-all;
+	font-size: 12px;
+}
+
+.trimwise-type,
+.trimwise-badge,
+.trimwise-confidence,
+.trimwise-verdict {
+	display: inline-block;
+	padding: 1px 6px;
+	border-radius: 3px;
+	font-size: 11px;
+	background: #f0f0f1;
+	color: #50575e;
+}
+
+.trimwise-badge {
+	background: #edfaef;
+	color: #00632a;
+}
+
+.trimwise-confidence.is-high,
+.trimwise-verdict.is-in_use {
+	background: #edfaef;
+	color: #00632a;
+}
+
+.trimwise-confidence.is-medium,
+.trimwise-verdict.is-pending {
+	background: #fcf9e8;
+	color: #6e4e00;
+}
+
+.trimwise-verdict.is-no_evidence {
+	background: #fcf0f1;
+	color: #8a2424;
+}
+
+.trimwise-actions .button {
+	margin: 0 4px 4px 0;
+}
+
+#trimwise-app.is-busy {
+	opacity: 0.7;
+	pointer-events: none;
+}
+
+#trimwise-app .notice {
+	margin: 12px 0;
+	max-width: 1100px;
+}
+
+.trimwise-list li {
+	margin-bottom: 8px;
+}

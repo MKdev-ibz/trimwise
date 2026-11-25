@@ -1,0 +1,689 @@
+# Copyright (C) 2026 Trimwise contributors
+# This file is distributed under the GPL-2.0-or-later.
+msgid ""
+msgstr ""
+"Project-Id-Version: Trimwise 0.1.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/trimwise\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"POT-Creation-Date: 2026-11-12T12:31:47+01:00\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"X-Generator: WP-CLI 2.12.0\n"
+"X-Domain: trimwise\n"
+
+#. Plugin Name of the plugin
+#: trimwise.php
+#: includes/class-trimwise-abilities.php:38
+#: includes/class-trimwise-admin.php:32
+#: includes/class-trimwise-admin.php:33
+#: includes/class-trimwise-admin.php:78
+msgid "Trimwise"
+msgstr ""
+
+#. Plugin URI of the plugin
+#: trimwise.php
+msgid "https://wordpress.org/plugins/trimwise/"
+msgstr ""
+
+#. Description of the plugin
+#: trimwise.php
+msgid "Audits which scripts and styles each type of page really uses, proposes what to unload, lets you test it safely and writes the result to a small standalone file. You can delete Trimwise afterwards."
+msgstr ""
+
+#. Author of the plugin
+#: trimwise.php
+msgid "Trimwise contributors"
+msgstr ""
+
+#: includes/class-trimwise-abilities.php:39
+msgid "Audit which scripts and styles each kind of page uses and unload the rest."
+msgstr ""
+
+#: includes/class-trimwise-abilities.php:96
+msgid "Get Trimwise status"
+msgstr ""
+
+#: includes/class-trimwise-abilities.php:97
+msgid "Returns the scan progress, how many proposals and rules exist, whether test mode is on for the current user and whether the rules file exists. Call this first."
+msgstr ""
+
+#: includes/class-trimwise-abilities.php:111
+msgid "Start a scan"
+msgstr ""
+
+#: includes/class-trimwise-abilities.php:112
+msgid "Builds a list of sample URLs (front page, posts and pages of every template, archives, search, 404) and resets previous scan results. Then call trimwise/scan-next until it returns finished=true."
+msgstr ""
+
+#: includes/class-trimwise-abilities.php:126
+msgid "Scan the next URL"
+msgstr ""
+
+#: includes/class-trimwise-abilities.php:127
+msgid "Requests the next pending sample URL as an anonymous visitor and records which scripts and styles it loaded and whether the page contains what each one looks for. Returns finished=true when nothing is pending. Optionally pass target_id to rescan one URL."
+msgstr ""
+
+#: includes/class-trimwise-abilities.php:137
+msgid "Target id from the scan list (t0, t1...). Empty for the next pending one."
+msgstr ""
+
+#: includes/class-trimwise-abilities.php:152
+msgid "Analyze the scan"
+msgstr ""
+
+#: includes/class-trimwise-abilities.php:153
+msgid "Turns scan results into proposals: assets that are loaded but not used on every sampled page of a page type. Confidence is high when the file has at least 3 recognisable selectors and no other script depends on it. Also lists doubtful assets whose usage could not be determined."
+msgstr ""
+
+#: includes/class-trimwise-abilities.php:167
+msgid "Get the report"
+msgstr ""
+
+#: includes/class-trimwise-abilities.php:168
+msgid "Returns the last analysis (page types with their sample URLs, proposals, doubtful assets, scan errors) and the stored rules with their status."
+msgstr ""
+
+#: includes/class-trimwise-abilities.php:182
+msgid "Get plugin usage"
+msgstr ""
+
+#: includes/class-trimwise-abilities.php:183
+msgid "For each active plugin, lists traces of use: its shortcodes, blocks and widgets in content; its own database tables with rows and its post/term/user meta; its front-end files used by sampled pages; HTML comments that mention it; active plugins that require it. Verdicts: in_use (some trace found), no_evidence (no trace found: it may still be needed for settings, admin tools or background tasks) or pending (not finished yet). Reading plugin code takes time: call again while complete is false."
+msgstr ""
+
+#: includes/class-trimwise-abilities.php:197
+msgid "Set rule status"
+msgstr ""
+
+#: includes/class-trimwise-abilities.php:198
+msgid "Moves proposals or rules to a status: testing (applies only for administrators in test mode), applied (kept for the rules file), rejected (keep the asset) or none (forget the rule). If the rules file exists it is rewritten automatically."
+msgstr ""
+
+#: includes/class-trimwise-abilities.php:228
+msgid "Switch test mode"
+msgstr ""
+
+#: includes/class-trimwise-abilities.php:229
+msgid "Turns test mode on or off for the current user. In test mode, rules in \"testing\" apply to that user only and JavaScript errors are recorded. A browser logged in as an administrator can also preview testing rules on any URL with ?trimwise_preview=1."
+msgstr ""
+
+#: includes/class-trimwise-abilities.php:255
+msgid "Get test errors"
+msgstr ""
+
+#: includes/class-trimwise-abilities.php:256
+msgid "JavaScript errors recorded while browsing in test mode, newest first, with the URL and page type. An error on a page type means some testing rule for that type is probably wrong."
+msgstr ""
+
+#: includes/class-trimwise-abilities.php:270
+msgid "Clear test errors"
+msgstr ""
+
+#: includes/class-trimwise-abilities.php:271
+msgid "Deletes the recorded JavaScript errors, e.g. after fixing the testing rules."
+msgstr ""
+
+#: includes/class-trimwise-abilities.php:289
+msgid "Write the rules file"
+msgstr ""
+
+#: includes/class-trimwise-abilities.php:290
+msgid "Writes the applied rules to wp-content/mu-plugins/trimwise-rules.php, a standalone file that keeps working after Trimwise is deleted. Deletes the file when no rule is applied. If the server does not allow writing files, returns the code to upload manually."
+msgstr ""
+
+#: includes/class-trimwise-abilities.php:308
+msgid "Get the rules file code"
+msgstr ""
+
+#: includes/class-trimwise-abilities.php:309
+msgid "Returns the PHP code of the rules file for the applied rules, without writing it."
+msgstr ""
+
+#: includes/class-trimwise-admin.php:47
+msgid "Open"
+msgstr ""
+
+#: includes/class-trimwise-admin.php:80
+msgid "Trimwise visits sample pages of your site, works out which scripts and styles each kind of page really uses and proposes unloading the rest. You test the proposals yourself, as an administrator, before visitors see them. The result is written to a small standalone file, so you can delete Trimwise when you are done."
+msgstr ""
+
+#: includes/class-trimwise-admin.php:82
+msgid "This screen needs JavaScript."
+msgstr ""
+
+#: includes/class-trimwise-analyzer.php:64
+msgid "Trimwise could not read the HTML of this page, so it was not analyzed."
+msgstr ""
+
+#: includes/class-trimwise-context.php:101
+#: includes/class-trimwise-scanner.php:84
+msgid "Front page"
+msgstr ""
+
+#: includes/class-trimwise-context.php:103
+#: includes/class-trimwise-scanner.php:88
+msgid "Blog page"
+msgstr ""
+
+#: includes/class-trimwise-context.php:105
+#: includes/class-trimwise-scanner.php:175
+msgid "Search results"
+msgstr ""
+
+#: includes/class-trimwise-context.php:107
+#: includes/class-trimwise-scanner.php:176
+msgid "Not found (404)"
+msgstr ""
+
+#. translators: 1: post type name, 2: template file name.
+#: includes/class-trimwise-context.php:114
+#, php-format
+msgid "%1$s (template: %2$s)"
+msgstr ""
+
+#. translators: %s: post type name.
+#: includes/class-trimwise-context.php:117
+#, php-format
+msgid "Single %s"
+msgstr ""
+
+#. translators: %s: name of a post type or a taxonomy.
+#: includes/class-trimwise-context.php:122
+#: includes/class-trimwise-context.php:127
+#: includes/class-trimwise-scanner.php:136
+#, php-format
+msgid "%s archive"
+msgstr ""
+
+#: includes/class-trimwise-context.php:130
+#: includes/class-trimwise-scanner.php:172
+msgid "Author archive"
+msgstr ""
+
+#: includes/class-trimwise-context.php:132
+msgid "Date archive"
+msgstr ""
+
+#: includes/class-trimwise-generator.php:169
+msgid "Trimwise could not delete the rules file. Delete it manually."
+msgstr ""
+
+#: includes/class-trimwise-generator.php:184
+msgid "Trimwise cannot write files on this server. Download the rules file and upload it to wp-content/mu-plugins/ yourself."
+msgstr ""
+
+#: includes/class-trimwise-generator.php:192
+msgid "Trimwise could not create the mu-plugins folder."
+msgstr ""
+
+#: includes/class-trimwise-generator.php:195
+msgid "Trimwise could not write the rules file."
+msgstr ""
+
+#: includes/class-trimwise-plugin-usage.php:337
+msgid "Content built with Elementor"
+msgstr ""
+
+#: includes/class-trimwise-rules.php:73
+msgid "Unknown status."
+msgstr ""
+
+#. translators: %s: comma separated rule ids.
+#: includes/class-trimwise-rules.php:112
+#, php-format
+msgid "Unknown rule ids: %s. Run an analysis first."
+msgstr ""
+
+#. translators: 1: taxonomy name, 2: term name.
+#: includes/class-trimwise-scanner.php:159
+#, php-format
+msgid "%1$s: %2$s"
+msgstr ""
+
+#: includes/class-trimwise-scanner.php:206
+msgid "There is no scan in progress. Start one first."
+msgstr ""
+
+#: includes/class-trimwise-scanner.php:209
+msgid "The scan expired. Start a new one."
+msgstr ""
+
+#: includes/class-trimwise-scanner.php:222
+msgid "Unknown target."
+msgstr ""
+
+#. translators: %d: HTTP status code.
+#: includes/class-trimwise-scanner.php:298
+#, php-format
+msgid "The page answered (HTTP %d) but WordPress did not report its assets. It may be served by a cache or by another application."
+msgstr ""
+
+#. translators: %d: number of rules being tested.
+#: includes/class-trimwise-test-mode.php:99
+#, php-format
+msgid "Trimwise test mode: %d rules"
+msgstr ""
+
+#. translators: %d: number of JavaScript errors recorded.
+#: includes/class-trimwise-test-mode.php:109
+#, php-format
+msgid "JavaScript errors recorded: %d"
+msgstr ""
+
+#: includes/class-trimwise-test-mode.php:117
+msgid "View this page without testing rules"
+msgstr ""
+
+#: assets/screen.js:57
+msgid "Something went wrong."
+msgstr ""
+
+#. translators: %s: plugin folder name.
+#: assets/screen.js:67
+#, js-format
+msgid "Plugin: %s"
+msgstr ""
+
+#. translators: %s: theme folder name.
+#: assets/screen.js:70
+#, js-format
+msgid "Theme: %s"
+msgstr ""
+
+#: assets/screen.js:93
+msgid "Building the list of pages…"
+msgstr ""
+
+#: assets/screen.js:99
+msgid "Analyzing…"
+msgstr ""
+
+#: assets/screen.js:108
+msgid "Scan finished. Review the proposals below."
+msgstr ""
+
+#. translators: 1: pages visited, 2: total pages.
+#: assets/screen.js:114
+#, js-format
+msgid "Visiting pages: %1$d of %2$d…"
+msgstr ""
+
+#: assets/screen.js:125
+msgid "Select at least one row."
+msgstr ""
+
+#. translators: %s: file path.
+#: assets/screen.js:156
+#, js-format
+msgid "Rules file written: %s. Trimwise is no longer needed for these rules to work."
+msgstr ""
+
+#: assets/screen.js:161
+msgid "No rule is applied, so the rules file was removed."
+msgstr ""
+
+#: assets/screen.js:172
+msgid "Looking for traces of each plugin (content, data, front end)… This can take a minute the first time."
+msgstr ""
+
+#: assets/screen.js:204
+msgid "Loading…"
+msgstr ""
+
+#: assets/screen.js:223
+msgid "Trimwise requests a sample of your pages as an anonymous visitor: the front page, posts and pages of every template, archives, search results and a 404 page."
+msgstr ""
+
+#. translators: 1: date and time, 2: pages visited, 3: total pages.
+#: assets/screen.js:225
+#, js-format
+msgid "Last scan: %1$s — %2$d of %3$d pages visited."
+msgstr ""
+
+#: assets/screen.js:227
+msgid "Scan again"
+msgstr ""
+
+#: assets/screen.js:227
+msgid "Scan the site"
+msgstr ""
+
+#. translators: %d: number of pages.
+#: assets/screen.js:229
+#, js-format
+msgid "%d pages could not be analyzed"
+msgstr ""
+
+#: assets/screen.js:235
+msgid "Scan"
+msgstr ""
+
+#: assets/screen.js:245
+msgid "Run a scan to get proposals."
+msgstr ""
+
+#: assets/screen.js:246
+#: assets/screen.js:250
+#: assets/screen.js:286
+msgid "Proposals"
+msgstr ""
+
+#: assets/screen.js:249
+msgid "Nothing left to propose. Every asset is either used, being tested, applied or rejected."
+msgstr ""
+
+#: assets/screen.js:256
+msgid "These files load on a type of page but nothing on any sampled page of that type uses them. High confidence: Trimwise found at least 3 things the file looks for and none is on the page. Medium: fewer clues, or other scripts may rely on it. Start with high confidence."
+msgstr ""
+
+#. translators: 1: number of proposals, 2: size in KB.
+#: assets/screen.js:257
+#, js-format
+msgid "%1$d proposals, %2$s per page view in total across page types."
+msgstr ""
+
+#: assets/screen.js:259
+msgid "Select high confidence"
+msgstr ""
+
+#: assets/screen.js:260
+msgid "Test selected"
+msgstr ""
+
+#: assets/screen.js:261
+#: assets/screen.js:363
+msgid "Keep selected (reject)"
+msgstr ""
+
+#. translators: 1: number of files, 2: number of sample pages.
+#: assets/screen.js:271
+#, js-format
+msgid "%1$d files · %2$d sample pages"
+msgstr ""
+
+#: assets/screen.js:272
+#: assets/screen.js:315
+msgid "File"
+msgstr ""
+
+#: assets/screen.js:272
+#: assets/screen.js:315
+msgid "From"
+msgstr ""
+
+#: assets/screen.js:272
+#: assets/screen.js:315
+msgid "Size"
+msgstr ""
+
+#: assets/screen.js:272
+msgid "Confidence"
+msgstr ""
+
+#: assets/screen.js:275
+#: assets/screen.js:318
+#: assets/screen.js:399
+msgid "script"
+msgstr ""
+
+#: assets/screen.js:275
+#: assets/screen.js:318
+#: assets/screen.js:399
+msgid "style"
+msgstr ""
+
+#: assets/screen.js:276
+msgid "unused on every page type"
+msgstr ""
+
+#: assets/screen.js:279
+msgid "High"
+msgstr ""
+
+#: assets/screen.js:279
+msgid "Medium"
+msgstr ""
+
+#: assets/screen.js:280
+msgid "Other scripts may depend on it"
+msgstr ""
+
+#: assets/screen.js:293
+msgid "Open in test mode:"
+msgstr ""
+
+#: assets/screen.js:293
+msgid "Sampled pages:"
+msgstr ""
+
+#. translators: %d: number of pages not listed.
+#: assets/screen.js:298
+#, js-format
+msgid "and %d more"
+msgstr ""
+
+#: assets/screen.js:315
+msgid "Page type"
+msgstr ""
+
+#: assets/screen.js:327
+msgid "Rules under test apply only to you while test mode is on. Browse your site normally: Trimwise records any JavaScript error and shows it here. Also check visually that sliders, maps, forms, menus and pop-ups still work."
+msgstr ""
+
+#: assets/screen.js:328
+msgid "Test mode on for me"
+msgstr ""
+
+#: assets/screen.js:331
+msgid "No rule is being tested. Select proposals above and click \"Test selected\"."
+msgstr ""
+
+#: assets/screen.js:332
+#: assets/screen.js:364
+msgid "Test"
+msgstr ""
+
+#. translators: %d: number of errors.
+#: assets/screen.js:347
+#, js-format
+msgid "JavaScript errors recorded (%d)"
+msgstr ""
+
+#: assets/screen.js:349
+msgid "Error"
+msgstr ""
+
+#: assets/screen.js:349
+msgid "Page"
+msgstr ""
+
+#: assets/screen.js:354
+msgid "Clear errors"
+msgstr ""
+
+#: assets/screen.js:355
+msgid "An error on a page type usually means one of the rules for that type is wrong. Send the rules of that page type back to proposals, or reject them, and test again."
+msgstr ""
+
+#: assets/screen.js:357
+msgid "None so far."
+msgstr ""
+
+#: assets/screen.js:361
+msgid "Apply selected"
+msgstr ""
+
+#: assets/screen.js:362
+msgid "Back to proposals"
+msgstr ""
+
+#: assets/screen.js:372
+msgid "Nothing applied yet. Applied rules are written to a standalone file that keeps working after you delete Trimwise."
+msgstr ""
+
+#: assets/screen.js:373
+#: assets/screen.js:389
+msgid "Apply"
+msgstr ""
+
+#. translators: %s: file path.
+#: assets/screen.js:379
+#, js-format
+msgid "Rules file: %s"
+msgstr ""
+
+#: assets/screen.js:380
+msgid "The rules file has not been written yet. Until then Trimwise applies these rules itself."
+msgstr ""
+
+#: assets/screen.js:382
+msgid "Rewrite rules file"
+msgstr ""
+
+#: assets/screen.js:382
+msgid "Write rules file"
+msgstr ""
+
+#: assets/screen.js:383
+msgid "Back to testing"
+msgstr ""
+
+#: assets/screen.js:386
+msgid "Save this code as wp-content/mu-plugins/trimwise-rules.php:"
+msgstr ""
+
+#: assets/screen.js:388
+msgid "Once the file is written you can deactivate and delete Trimwise. To switch the rules off later: add ?trimwise_off=1 to a URL while logged in, add define( 'TRIMWISE_DISABLE_RULES', true ); to wp-config.php, or delete the file."
+msgstr ""
+
+#: assets/screen.js:397
+msgid "Trimwise could not tell whether these files are used: they come from another server or contain nothing it recognises. They are not proposed."
+msgstr ""
+
+#. translators: %d: number of files.
+#: assets/screen.js:402
+#, js-format
+msgid "Could not decide (%d)"
+msgstr ""
+
+#: assets/screen.js:406
+msgid "Traces of use for each active plugin: its shortcodes, blocks and widgets in your content, the data it keeps in the database, its files and comments on the front end, and other plugins that need it."
+msgstr ""
+
+#: assets/screen.js:407
+msgid "\"No traces found\" does not mean the plugin is unused: it may only work in the admin, keep settings or run tasks in the background. Check it before removing it."
+msgstr ""
+
+#: assets/screen.js:409
+msgid "Check plugins"
+msgstr ""
+
+#: assets/screen.js:410
+#: assets/screen.js:455
+msgid "Plugin usage"
+msgstr ""
+
+#: assets/screen.js:413
+msgid "No traces found"
+msgstr ""
+
+#: assets/screen.js:414
+msgid "Checking…"
+msgstr ""
+
+#: assets/screen.js:415
+msgid "Traces of use"
+msgstr ""
+
+#. translators: 1: database table name, 2: number of rows.
+#: assets/screen.js:418
+#, js-format
+msgid "Table %1$s: %2$d rows"
+msgstr ""
+
+#. translators: 1: meta key prefix, 2: number of posts.
+#: assets/screen.js:419
+#, js-format
+msgid "Data %1$s in %2$d posts"
+msgstr ""
+
+#. translators: 1: meta key prefix, 2: number of terms.
+#: assets/screen.js:420
+#, js-format
+msgid "Data %1$s in %2$d terms"
+msgstr ""
+
+#. translators: 1: meta key prefix, 2: number of users.
+#: assets/screen.js:421
+#, js-format
+msgid "Data %1$s in %2$d users"
+msgstr ""
+
+#. translators: 1: option name, 2: size in KB.
+#: assets/screen.js:422
+#, js-format
+msgid "Saved data %1$s: %2$d KB"
+msgstr ""
+
+#. translators: 1: payment method name, 2: number of orders.
+#: assets/screen.js:423
+#, js-format
+msgid "Payment method %1$s: %2$d orders"
+msgstr ""
+
+#: assets/screen.js:425
+msgid "Plugin"
+msgstr ""
+
+#: assets/screen.js:425
+msgid "Result"
+msgstr ""
+
+#: assets/screen.js:425
+msgid "Evidence"
+msgstr ""
+
+#. translators: %s: plugin name.
+#: assets/screen.js:430
+#, js-format
+msgid "Required by %s"
+msgstr ""
+
+#. translators: %s: text of an HTML comment.
+#: assets/screen.js:433
+#, js-format
+msgid "Appears in the page code: \"%s\""
+msgstr ""
+
+#. translators: %d: number of uses.
+#: assets/screen.js:440
+#, js-format
+msgid "%d uses"
+msgstr ""
+
+#. translators: 1: number of files, 2: number of files used.
+#: assets/screen.js:444
+#, js-format
+msgid "%1$d front-end files, %2$d used"
+msgstr ""
+
+#: assets/screen.js:448
+msgid "Not used:"
+msgstr ""
+
+#. translators: %d: number of traces of use.
+#: assets/screen.js:452
+#, js-format
+msgid "%d traces"
+msgstr ""
+
+#: assets/screen.js:475
+msgid "Rules moved to testing and test mode switched on for you. Open the sample pages below and check them."
+msgstr ""
+
+#: assets/screen.js:485
+msgid "Rules applied. Write the rules file to make them independent from Trimwise."
+msgstr ""
