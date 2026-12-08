@@ -1,4 +1,4 @@
-# Copyright (C) 2026 Trimwise contributors
+# Copyright (C) 2026 Desarrollo Web Digital
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
@@ -35,7 +35,7 @@ msgstr ""
 
 #. Author of the plugin
 #: trimwise.php
-msgid "Trimwise contributors"
+msgid "Desarrollo Web Digital"
 msgstr ""
 
 #: includes/class-trimwise-abilities.php:39

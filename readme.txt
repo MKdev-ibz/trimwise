@@ -1,5 +1,5 @@
 === Trimwise ===
-Contributors: trimwise
+Contributors: desarrollowebdigital
 Tags: performance, unload scripts, asset cleanup, page speed, abilities
 Requires at least: 6.9
 Tested up to: 7.1

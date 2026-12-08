@@ -1,12 +1,13 @@
 <?php
 /**
  * Plugin Name:       Trimwise
- * Plugin URI:        https://wordpress.org/plugins/trimwise/
+ * Plugin URI:        https://desarrollowebdigital.com/plugins/trimwise/
  * Description:       Audits which scripts and styles each type of page really uses, proposes what to unload, lets you test it safely and writes the result to a small standalone file. You can delete Trimwise afterwards.
  * Version:           0.1.0
  * Requires at least: 6.9
  * Requires PHP:      7.4
- * Author:            Trimwise contributors
+ * Author:            Desarrollo Web Digital
+ * Author URI:        https://desarrollowebdigital.com/
  * License:           GPL-2.0-or-later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain:       trimwise

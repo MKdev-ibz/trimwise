@@ -34,7 +34,7 @@ msgstr "Revisa qué scripts y estilos usa de verdad cada tipo de página, propon
 
 #. Author of the plugin
 #: trimwise.php
-msgid "Trimwise contributors"
+msgid "Desarrollo Web Digital"
 msgstr ""
 
 #: includes/class-trimwise-abilities.php:39
