@@ -2,9 +2,9 @@
 Contributors: desarrollowebdigital
 Tags: performance, unload scripts, asset cleanup, page speed, abilities
 Requires at least: 6.9
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.1.0
+Stable tag: 0.1.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -55,11 +55,19 @@ Trimwise shows the code of the rules file so you can upload it yourself. Until t
 
 Scan requests ask caches not to serve or store them. If a page is still served from a cache, Trimwise reports it as not analyzed. Clear your page cache after applying rules.
 
+= Why does Trimwise write a file to wp-content/mu-plugins? =
+
+So your rules keep working without Trimwise. The file is only written when an administrator clicks **Apply** (or runs the `trimwise/write-rules-file` ability), it only contains the rules that administrator approved, and it is never changed by an update. If you prefer, Trimwise shows the code so you can upload the file yourself. Deleting Trimwise keeps the file on purpose; delete it by hand to remove the rules.
+
 = Does it send data anywhere? =
 
-No. Trimwise only requests pages of your own site.
+No. Trimwise only requests pages of your own site (loopback requests, like the ones WordPress uses for Site Health). It does not connect to any external service.
 
 == Changelog ==
 
-= 0.1.0 =
+= 0.1.1 - 2026-12-12 =
+* Readme: explains the rules file in mu-plugins and the loopback requests.
+* Tested with WordPress 7.2.
+
+= 0.1.0 - 2026-11-12 =
 * First version: scan, analysis, test mode with JavaScript error recording, standalone rules file, plugin usage report, Abilities API.
