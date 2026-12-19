@@ -63,6 +63,13 @@ So your rules keep working without Trimwise. The file is only written when an ad
 
 No. Trimwise only requests pages of your own site (loopback requests, like the ones WordPress uses for Site Health). It does not connect to any external service.
 
+== Screenshots ==
+
+1. The four steps: scan, proposals, test and apply.
+2. Proposals by type of page, with the size of each file and the confidence.
+3. Test mode: the rules apply only to you while you check your site.
+4. Plugin usage: traces of use found for each active plugin.
+
 == Changelog ==
 
 = 0.1.1 - 2026-12-12 =
