@@ -4,7 +4,7 @@ Tags: performance, unload scripts, asset cleanup, page speed, abilities
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.1.2
+Stable tag: 0.1.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -71,6 +71,9 @@ No. Trimwise only requests pages of your own site (loopback requests, like the o
 4. Plugin usage: traces of use found for each active plugin.
 
 == Changelog ==
+
+= 0.1.3 - 2026-12-21 =
+* Fixed: attributes written without quotes or without spaces between them are now read, so what they use is no longer proposed for removal.
 
 = 0.1.2 - 2026-12-21 =
 * Better sample: entries are chosen by what they contain (blocks, shortcodes, Elementor widgets, product types, comment form) instead of taking only the latest 5.

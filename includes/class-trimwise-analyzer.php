@@ -614,19 +614,19 @@ class Trimwise_Analyzer {
 		);
 		$html = self::strip_asset_tags( $html );
 
-		if ( preg_match_all( '/\sid\s*=\s*["\']([^"\']+)["\']/i', $html, $m ) ) {
-			$dom['ids'] = array_fill_keys( array_map( 'trim', $m[1] ), true );
-		}
-		if ( preg_match_all( '/\sclass\s*=\s*["\']([^"\']*)["\']/i', $html, $m ) ) {
-			foreach ( $m[1] as $list ) {
-				foreach ( preg_split( '/\s+/', trim( $list ) ) as $class ) {
-					if ( '' !== $class ) {
-						$dom['classes'][ $class ] = true;
+		// Minified HTML drops the quotes (class=menu) and the space after a quoted
+		// value (href="/"class=menu), so both forms are read.
+		if ( preg_match_all( '/(?<=[\s"\'\/])(id|class)\s*=\s*(?|"([^"]*)"|\'([^\']*)\'|([^\s"\'=<>`]+))/i', $html, $m, PREG_SET_ORDER ) ) {
+			foreach ( $m as $attribute ) {
+				$kind = 'id' === strtolower( $attribute[1] ) ? 'ids' : 'classes';
+				foreach ( preg_split( '/\s+/', trim( $attribute[2] ) ) as $token ) {
+					if ( '' !== $token ) {
+						$dom[ $kind ][ $token ] = true;
 					}
 				}
 			}
 		}
-		if ( preg_match_all( '/\s((?:data|aria)-[a-z0-9_-]+)(?=[\s=>\/])/i', $html, $m ) ) {
+		if ( preg_match_all( '/(?<=[\s"\'])((?:data|aria)-[a-z0-9_-]+)(?=[\s=>\/])/i', $html, $m ) ) {
 			$dom['attrs'] = array_fill_keys( array_map( 'strtolower', $m[1] ), true );
 		}
 		if ( preg_match_all( '/<([a-z][a-z0-9-]*)/i', $html, $m ) ) {

@@ -3,7 +3,7 @@
  * Plugin Name:       Trimwise
  * Plugin URI:        https://desarrollowebdigital.com/plugins/trimwise/
  * Description:       Audits which scripts and styles each type of page really uses, proposes what to unload, lets you test it safely and writes the result to a small standalone file. You can delete Trimwise afterwards.
- * Version:           0.1.2
+ * Version:           0.1.3
  * Requires at least: 6.9
  * Requires PHP:      7.4
  * Author:            Desarrollo Web Digital
@@ -18,7 +18,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'TRIMWISE_VERSION', '0.1.2' );
+define( 'TRIMWISE_VERSION', '0.1.3' );
 define( 'TRIMWISE_FILE', __FILE__ );
 define( 'TRIMWISE_DIR', plugin_dir_path( __FILE__ ) );
 define( 'TRIMWISE_URL', plugin_dir_url( __FILE__ ) );
