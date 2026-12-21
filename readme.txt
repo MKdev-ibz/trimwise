@@ -4,7 +4,7 @@ Tags: performance, unload scripts, asset cleanup, page speed, abilities
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.1.1
+Stable tag: 0.1.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -71,6 +71,12 @@ No. Trimwise only requests pages of your own site (loopback requests, like the o
 4. Plugin usage: traces of use found for each active plugin.
 
 == Changelog ==
+
+= 0.1.2 - 2026-12-21 =
+* Better sample: entries are chosen by what they contain (blocks, shortcodes, Elementor widgets, product types, comment form) instead of taking only the latest 5.
+* Archives, search results and the 404 page are always sampled, also on sites with many pages.
+* A proposal is only "high confidence" when the sampled pages cover the content of that type. Otherwise it is medium and the screen says so. Please scan again after updating.
+* New filter: `trimwise_entry_features`.
 
 = 0.1.1 - 2026-12-12 =
 * Readme: explains the rules file in mu-plugins and the loopback requests.

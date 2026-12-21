@@ -22,16 +22,34 @@ class Trimwise_Scanner {
 	const MAX_TARGETS = 150;
 
 	/**
+	 * Maximum number of entries of a post type whose content is looked at to
+	 * choose the sample (they are read from the database, not requested).
+	 */
+	const MAX_INSPECTED = 1000;
+
+	/**
+	 * Entries sampled per kind of page to cover different content.
+	 */
+	const MAX_VARIED = 20;
+
+	/**
+	 * Terms sampled per taxonomy.
+	 */
+	const TERMS = 3;
+
+	/**
 	 * Start a new scan: new token, fresh target list, previous results dropped.
 	 *
 	 * @return array Scan summary.
 	 */
 	public static function start() {
+		$plan = self::plan();
 		$scan = array(
 			'token'         => wp_generate_password( 32, false ),
 			'token_expires' => time() + 3 * HOUR_IN_SECONDS,
 			'started'       => time(),
-			'targets'       => self::build_targets(),
+			'targets'       => $plan['targets'],
+			'coverage'      => $plan['coverage'],
 			'results'       => array(),
 			'catalog'       => array(),
 		);
@@ -71,10 +89,27 @@ class Trimwise_Scanner {
 	/**
 	 * Sample URLs covering every kind of page the site has.
 	 *
-	 * @return array[] List of { id, url, label }.
+	 * @return array[] List of { id, url, label, features }.
 	 */
 	public static function build_targets() {
-		$urls = array();
+		$plan = self::plan();
+		return $plan['targets'];
+	}
+
+	/**
+	 * Choose the sample and note down how much of the site it represents.
+	 *
+	 * Single kinds of page (archives, search, 404...) go first, so a site with
+	 * many entries never leaves them out. The rest of the places are shared
+	 * among the kinds of entry.
+	 *
+	 * @return array { targets: array[], coverage: context => { total, complete, features } }
+	 */
+	private static function plan() {
+		$urls     = array();
+		$features = array();
+		$coverage = array();
+		$queues   = array();
 		$add  = static function ( $url, $label ) use ( &$urls ) {
 			if ( $url && ! isset( $urls[ $url ] ) ) {
 				$urls[ $url ] = $label;
@@ -92,43 +127,20 @@ class Trimwise_Scanner {
 		unset( $post_types['attachment'] );
 
 		foreach ( $post_types as $post_type ) {
-			if ( 'page' === $post_type->name || $post_type->hierarchical ) {
-				// Pages differ a lot from each other: sample up to 25 per template.
-				$ids = get_posts(
-					array(
-						'post_type'      => $post_type->name,
-						'post_status'    => 'publish',
-						'posts_per_page' => 300,
-						'orderby'        => 'menu_order date',
-						'fields'         => 'ids',
-						'no_found_rows'  => true,
-					)
-				);
-				$per_template = array();
-				foreach ( $ids as $id ) {
-					$template = get_page_template_slug( $id );
-					$template = $template ? $template : 'default';
-					if ( ! isset( $per_template[ $template ] ) ) {
-						$per_template[ $template ] = 0;
-					}
-					if ( $per_template[ $template ] >= 25 ) {
-						continue;
-					}
-					++$per_template[ $template ];
-					$add( get_permalink( $id ), get_the_title( $id ) );
+			$by_template = 'page' === $post_type->name || $post_type->hierarchical;
+			foreach ( self::inspect( $post_type->name, $by_template ) as $context => $group ) {
+				$all = array();
+				foreach ( $group['items'] as $item ) {
+					$all += $item;
 				}
-			} else {
-				$ids = get_posts(
-					array(
-						'post_type'      => $post_type->name,
-						'post_status'    => 'publish',
-						'posts_per_page' => 5,
-						'fields'         => 'ids',
-						'no_found_rows'  => true,
-					)
+				$coverage[ $context ] = array(
+					'total'    => count( $group['items'] ),
+					'complete' => $group['complete'],
+					'features' => array_keys( $all ),
 				);
-				foreach ( $ids as $id ) {
-					$add( get_permalink( $id ), get_the_title( $id ) );
+				// Pages differ a lot from each other: sample more of them.
+				foreach ( self::choose( $group['items'], $by_template ? 25 : 8 ) as $id ) {
+					$queues[ $context ][ $id ] = array_keys( $group['items'][ $id ] );
 				}
 			}
 			if ( $post_type->has_archive ) {
@@ -143,7 +155,7 @@ class Trimwise_Scanner {
 			$terms = get_terms(
 				array(
 					'taxonomy'   => $taxonomy->name,
-					'number'     => 2,
+					'number'     => self::TERMS,
 					'orderby'    => 'count',
 					'order'      => 'DESC',
 					'hide_empty' => true,
@@ -152,6 +164,11 @@ class Trimwise_Scanner {
 			if ( is_wp_error( $terms ) ) {
 				continue;
 			}
+			$coverage[ 'archive:tax:' . $taxonomy->name ] = array(
+				'total'    => count( $terms ),
+				'complete' => true,
+				'features' => array(),
+			);
 			foreach ( $terms as $term ) {
 				$link = get_term_link( $term );
 				if ( ! is_wp_error( $link ) ) {
@@ -175,6 +192,20 @@ class Trimwise_Scanner {
 		$add( add_query_arg( 's', 'trimwise', home_url( '/' ) ), __( 'Search results', 'trimwise' ) );
 		$add( home_url( '/trimwise-not-found-' . wp_generate_password( 6, false ) . '/' ), __( 'Not found (404)', 'trimwise' ) );
 
+		// One of each kind of entry in turn, until there are no places left.
+		while ( $queues && count( $urls ) < self::MAX_TARGETS ) {
+			foreach ( array_keys( $queues ) as $context ) {
+				$id  = key( $queues[ $context ] );
+				$url = get_permalink( $id );
+				$add( $url, get_the_title( $id ) );
+				$features[ $url ] = $queues[ $context ][ $id ];
+				unset( $queues[ $context ][ $id ] );
+				if ( ! $queues[ $context ] ) {
+					unset( $queues[ $context ] );
+				}
+			}
+		}
+
 		/**
 		 * Filters the URLs Trimwise samples. Keys are URLs, values are labels.
 		 *
@@ -186,12 +217,197 @@ class Trimwise_Scanner {
 		$index   = 0;
 		foreach ( array_slice( $urls, 0, self::MAX_TARGETS, true ) as $url => $label ) {
 			$targets[] = array(
-				'id'    => 't' . $index++,
-				'url'   => esc_url_raw( $url ),
-				'label' => wp_strip_all_tags( (string) $label ),
+				'id'       => 't' . $index++,
+				'url'      => esc_url_raw( $url ),
+				'label'    => wp_strip_all_tags( (string) $label ),
+				'features' => isset( $features[ $url ] ) ? $features[ $url ] : array(),
 			);
 		}
-		return $targets;
+		return array(
+			'targets'  => $targets,
+			'coverage' => $coverage,
+		);
+	}
+
+	/**
+	 * Look at the published entries of a post type and note what each one is
+	 * made of: blocks, shortcodes, Elementor widgets, comment form...
+	 *
+	 * @param string $post_type   Post type.
+	 * @param bool   $by_template Whether each template is a different kind of page.
+	 * @return array Context => { items: post id => features (as keys), complete: bool }.
+	 */
+	private static function inspect( $post_type, $by_template ) {
+		global $wpdb;
+
+		// These pages are other kinds of page (front page, blog, shop archive).
+		$special = array_filter(
+			array(
+				'page' === get_option( 'show_on_front' ) ? (int) get_option( 'page_on_front' ) : 0,
+				'page' === get_option( 'show_on_front' ) ? (int) get_option( 'page_for_posts' ) : 0,
+				function_exists( 'wc_get_page_id' ) ? (int) wc_get_page_id( 'shop' ) : 0,
+			),
+			static function ( $id ) {
+				return $id > 0;
+			}
+		);
+
+		$groups   = array();
+		$seen     = 0;
+		$page     = 0;
+		$per_page = 100;
+		do {
+			$posts = get_posts(
+				array(
+					'post_type'              => $post_type,
+					'post_status'            => 'publish',
+					'posts_per_page'         => $per_page,
+					'offset'                 => $per_page * $page++,
+					'orderby'                => array(
+						'date' => 'DESC',
+						'ID'   => 'DESC',
+					),
+					'no_found_rows'          => true,
+					'cache_results'          => false,
+					'update_post_meta_cache' => false,
+					'update_post_term_cache' => false,
+				)
+			);
+			if ( ! $posts ) {
+				break;
+			}
+			$seen += count( $posts );
+			$ids   = array_map( 'intval', wp_list_pluck( $posts, 'ID' ) );
+
+			$meta = array();
+			// Only two keys: loading all the metadata of hundreds of entries would take too much memory.
+			// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- One %d per id.
+			$rows = $wpdb->get_results(
+				$wpdb->prepare(
+					"SELECT post_id, meta_key, meta_value FROM {$wpdb->postmeta} WHERE meta_key IN ( '_wp_page_template', '_elementor_data' ) AND post_id IN ( " . implode( ',', array_fill( 0, count( $ids ), '%d' ) ) . ' )',
+					$ids
+				)
+			);
+			// phpcs:enable
+			foreach ( $rows as $row ) {
+				$meta[ (int) $row->post_id ][ $row->meta_key ] = (string) $row->meta_value;
+			}
+
+			$product_types = array();
+			if ( 'product' === $post_type && taxonomy_exists( 'product_type' ) ) {
+				$terms = wp_get_object_terms( $ids, 'product_type', array( 'fields' => 'all_with_object_id' ) );
+				foreach ( is_wp_error( $terms ) ? array() : $terms as $term ) {
+					$product_types[ (int) $term->object_id ] = $term->slug;
+				}
+			}
+
+			foreach ( $posts as $post ) {
+				if ( in_array( (int) $post->ID, $special, true ) ) {
+					continue;
+				}
+				$own     = isset( $meta[ $post->ID ] ) ? $meta[ $post->ID ] : array();
+				$context = 'singular:' . $post_type;
+				if ( $by_template ) {
+					$template = isset( $own['_wp_page_template'] ) ? $own['_wp_page_template'] : '';
+					$context .= ':' . ( '' === $template ? 'default' : $template );
+				}
+				$found = self::features( $post, isset( $own['_elementor_data'] ) ? $own['_elementor_data'] : '' );
+				if ( isset( $product_types[ $post->ID ] ) ) {
+					$found[] = 'product:' . $product_types[ $post->ID ];
+				}
+				$groups[ $context ]['items'][ $post->ID ] = array_fill_keys( $found, true );
+			}
+		} while ( count( $posts ) === $per_page && $seen < self::MAX_INSPECTED );
+
+		$counts = wp_count_posts( $post_type );
+		$total  = isset( $counts->publish ) ? (int) $counts->publish : 0;
+		foreach ( array_keys( $groups ) as $context ) {
+			$groups[ $context ]['complete'] = $seen >= $total;
+		}
+		return $groups;
+	}
+
+	/**
+	 * What an entry is made of, as far as its content tells.
+	 *
+	 * @param WP_Post $post      Entry.
+	 * @param string  $elementor Elementor data (JSON), if any.
+	 * @return string[]
+	 */
+	private static function features( $post, $elementor ) {
+		$features = array();
+		$content  = (string) $post->post_content;
+
+		if ( preg_match_all( '/<!--\s+wp:([a-z][a-z0-9_-]*(?:\/[a-z][a-z0-9_-]*)?)(?:\s+\{"ref":(\d+))?/', $content, $m, PREG_SET_ORDER ) ) {
+			foreach ( $m as $block ) {
+				$features[] = 'block:' . $block[1] . ( isset( $block[2] ) ? ':' . $block[2] : '' );
+			}
+		}
+		foreach ( array( $content, $elementor ) as $text ) {
+			if ( preg_match_all( '/\[([a-zA-Z][\w-]*)/', $text, $m ) ) {
+				foreach ( array_unique( $m[1] ) as $tag ) {
+					if ( shortcode_exists( $tag ) ) {
+						$features[] = 'shortcode:' . $tag;
+					}
+				}
+			}
+		}
+		if ( '' !== $elementor && preg_match_all( '/"widgetType":"([^"]+)"/', $elementor, $m ) ) {
+			foreach ( array_unique( $m[1] ) as $widget ) {
+				$features[] = 'elementor:' . $widget;
+			}
+		}
+		if ( 'open' === $post->comment_status && post_type_supports( $post->post_type, 'comments' ) ) {
+			$features[] = 'comments';
+		}
+
+		/**
+		 * Filters what an entry is made of. Trimwise samples entries until every
+		 * feature is covered: add here what your entries load from custom fields.
+		 *
+		 * @param string[] $features Features, e.g. "shortcode:gallery".
+		 * @param WP_Post  $post     Entry.
+		 */
+		$features = apply_filters( 'trimwise_entry_features', $features, $post );
+		return array_values( array_unique( array_map( 'strval', (array) $features ) ) );
+	}
+
+	/**
+	 * Choose the entries that cover the most different content, and then the
+	 * most recent ones up to a minimum.
+	 *
+	 * @param array $items Post id => features (as keys), newest first.
+	 * @param int   $fill  Entries to reach if there are enough.
+	 * @return int[] Post ids, the most useful first.
+	 */
+	private static function choose( array $items, $fill ) {
+		$chosen  = array();
+		$pending = array();
+		foreach ( $items as $features ) {
+			$pending += $features;
+		}
+		while ( $pending && count( $chosen ) < self::MAX_VARIED ) {
+			$best  = 0;
+			$score = 0;
+			foreach ( $items as $id => $features ) {
+				$new = count( array_intersect_key( $features, $pending ) );
+				if ( $new > $score ) {
+					$best  = $id;
+					$score = $new;
+				}
+			}
+			$chosen[] = $best;
+			$pending  = array_diff_key( $pending, $items[ $best ] );
+		}
+		foreach ( array_keys( $items ) as $id ) {
+			if ( count( $chosen ) >= $fill ) {
+				break;
+			}
+			if ( ! in_array( $id, $chosen, true ) ) {
+				$chosen[] = $id;
+			}
+		}
+		return $chosen;
 	}
 
 	/**

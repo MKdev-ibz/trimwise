@@ -253,7 +253,7 @@
 		var total = proposals.reduce( function ( sum, p ) {
 			return sum + ( p.size || 0 );
 		}, 0 );
-		body = '<p>' + esc( __( 'These files load on a type of page but nothing on any sampled page of that type uses them. High confidence: Trimwise found at least 3 things the file looks for and none is on the page. Medium: fewer clues, or other scripts may rely on it. Start with high confidence.', 'trimwise' ) ) + '</p>';
+		body = '<p>' + esc( __( 'These files load on a type of page but nothing on any sampled page of that type uses them. High confidence: Trimwise found at least 3 things the file looks for, none is on the page, and the sampled pages cover the content of that type. Medium: fewer clues, too few pages sampled, or other scripts may rely on it. Start with high confidence.', 'trimwise' ) ) + '</p>';
 		body += '<p class="description">' + esc( sprintf( /* translators: 1: number of proposals, 2: size in KB. */ __( '%1$d proposals, %2$s per page view in total across page types.', 'trimwise' ), proposals.length, kb( total ) ) ) + '</p>';
 		body += '<p class="trimwise-actions">' +
 			'<button type="button" class="button" data-action="select-high">' + esc( __( 'Select high confidence', 'trimwise' ) ) + '</button> ' +
@@ -269,6 +269,9 @@
 			var info = ( report.contexts || {} )[ context ] || { label: context, urls: [] };
 			body += '<details class="trimwise-context" open><summary><strong>' + esc( info.label ) + '</strong> <span class="description">' +
 				esc( sprintf( /* translators: 1: number of files, 2: number of sample pages. */ __( '%1$d files · %2$d sample pages', 'trimwise' ), list.length, info.urls.length ) ) + '</span></summary>';
+			if ( info.partial ) {
+				body += '<p class="description">' + esc( __( 'The sampled pages do not cover all the content of this type: a page that was not sampled may need some of these files. Check it in test mode before applying anything.', 'trimwise' ) ) + '</p>';
+			}
 			body += '<table class="widefat striped"><thead><tr><td class="check-column"></td><th>' + esc( __( 'File', 'trimwise' ) ) + '</th><th>' + esc( __( 'From', 'trimwise' ) ) + '</th><th>' + esc( __( 'Size', 'trimwise' ) ) + '</th><th>' + esc( __( 'Confidence', 'trimwise' ) ) + '</th></tr></thead><tbody>';
 			list.forEach( function ( p ) {
 				body += '<tr><th class="check-column"><input type="checkbox" data-scope="proposed" data-rule="' + esc( p.id ) + '" data-confidence="' + esc( p.confidence ) + '" aria-label="' + esc( p.handle ) + '"></th>' +

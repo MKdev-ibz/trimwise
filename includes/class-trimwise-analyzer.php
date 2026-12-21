@@ -36,6 +36,11 @@ class Trimwise_Analyzer {
 	const MIN_HINTS_HIGH = 3;
 
 	/**
+	 * Pages to analyze before trusting a sample that is not the whole set.
+	 */
+	const MIN_PAGES = 5;
+
+	/**
 	 * Largest file Trimwise will read to extract hints (bytes).
 	 */
 	const MAX_FILE_SIZE = 2097152;
@@ -170,6 +175,7 @@ class Trimwise_Analyzer {
 		// context => type:handle => list of verdicts.
 		$matrix   = array();
 		$contexts = array();
+		$covered  = array();
 		foreach ( $results as $target_id => $result ) {
 			if ( 'done' !== $result['status'] ) {
 				continue;
@@ -179,11 +185,21 @@ class Trimwise_Analyzer {
 				continue;
 			}
 			$contexts[ $context ][] = isset( $targets[ $target_id ] ) ? $targets[ $target_id ]['url'] : $result['final_url'];
+			$covered[ $context ]    = array_merge(
+				isset( $covered[ $context ] ) ? $covered[ $context ] : array(),
+				isset( $targets[ $target_id ]['features'] ) ? $targets[ $target_id ]['features'] : array()
+			);
 			foreach ( array( 'scripts' => 'script', 'styles' => 'style' ) as $group => $type ) {
 				foreach ( $result[ $group ] as $handle => $verdict ) {
 					$matrix[ $context ][ $type . ':' . $handle ][] = $verdict;
 				}
 			}
+		}
+
+		$partial = array();
+		foreach ( $contexts as $context => $urls ) {
+			$known               = isset( $scan['coverage'][ $context ] ) ? $scan['coverage'][ $context ] : null;
+			$partial[ $context ] = ! self::is_representative( (string) $context, count( array_unique( $urls ) ), $covered[ $context ], $known );
 		}
 
 		$proposals = array();
@@ -212,7 +228,7 @@ class Trimwise_Analyzer {
 				}
 				$is_library  = isset( $dependents[ $key ] );
 				$strong      = isset( $info['strong'] ) ? $info['strong'] : 0;
-				$confidence  = ( $strong >= self::MIN_HINTS_HIGH && ! $is_library ) ? 'high' : 'medium';
+				$confidence  = ( $strong >= self::MIN_HINTS_HIGH && ! $is_library && ! $partial[ $context ] ) ? 'high' : 'medium';
 				$proposals[] = array(
 					'id'            => Trimwise_Rules::rule_id( $type, $handle, $context ),
 					'type'          => $type,
@@ -225,6 +241,7 @@ class Trimwise_Analyzer {
 					'samples'       => count( $verdicts ),
 					'hints'         => $info['hints'],
 					'library'       => $is_library,
+					'partial'       => $partial[ $context ],
 					'confidence'    => $confidence,
 				);
 			}
@@ -251,8 +268,9 @@ class Trimwise_Analyzer {
 		$context_list = array();
 		foreach ( $contexts as $key => $urls ) {
 			$context_list[ $key ] = array(
-				'label' => Trimwise_Context::label( $key ),
-				'urls'  => array_values( array_unique( $urls ) ),
+				'label'   => Trimwise_Context::label( $key ),
+				'urls'    => array_values( array_unique( $urls ) ),
+				'partial' => $partial[ $key ],
 			);
 		}
 		ksort( $context_list );
@@ -279,6 +297,26 @@ class Trimwise_Analyzer {
 		);
 		Trimwise_Store::set( Trimwise_Store::ANALYSIS, $analysis );
 		return $analysis;
+	}
+
+	/**
+	 * Whether the analyzed pages are enough to speak for all the pages of
+	 * their kind.
+	 *
+	 * @param string     $context  Context key.
+	 * @param int        $pages    Pages analyzed.
+	 * @param string[]   $features Content features those pages have.
+	 * @param array|null $known    What the scanner knows of that kind: { total, complete, features }.
+	 * @return bool
+	 */
+	public static function is_representative( $context, $pages, array $features, $known ) {
+		if ( 0 !== strpos( $context, 'singular:' ) && 0 !== strpos( $context, 'archive:tax:' ) ) {
+			return true; // One page speaks for all: front page, search, 404...
+		}
+		if ( ! $known || ! $known['complete'] ) {
+			return false;
+		}
+		return $pages >= $known['total'] || ( $pages >= self::MIN_PAGES && ! array_diff( $known['features'], $features ) );
 	}
 
 	/**
