@@ -4,7 +4,7 @@ Tags: performance, unload scripts, asset cleanup, page speed, abilities
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.2.0
+Stable tag: 1.0.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -81,7 +81,7 @@ No. Trimwise only requests pages of your own site (loopback requests, like the o
 
 == Changelog ==
 
-= 0.2.0 - 2026-12-21 =
+= 1.0.0 - 2026-12-22 =
 * New: measure the savings. Files and KB of a page of each type with and without your rules.
 * New: go back to previous rules. The last 10 sets of applied rules are kept.
 * New: Trimwise asks for another scan when a plugin or theme is updated, activated or deactivated after the last one. Scan once after updating to start noting changes.
