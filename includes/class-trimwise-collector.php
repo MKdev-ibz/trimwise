@@ -20,6 +20,13 @@ class Trimwise_Collector {
 	const TARGET_VAR = 'trimwise_target';
 
 	/**
+	 * Measurement token, and which rules to apply: before (none), applied or
+	 * testing (applied and testing).
+	 */
+	const MEASURE_VAR = 'trimwise_measure';
+	const VARIANT_VAR = 'trimwise_variant';
+
+	/**
 	 * Whether the captured data has already been stored for this request.
 	 *
 	 * @var bool
@@ -30,10 +37,12 @@ class Trimwise_Collector {
 	 * Hook in.
 	 */
 	public static function init() {
-		if ( ! self::is_scan_request() ) {
+		$variant = self::variant();
+		if ( '' === $variant && ! self::is_scan_request() ) {
 			return;
 		}
-		if ( ! defined( 'TRIMWISE_SCANNING' ) ) {
+		// No rules in a scan or in the "before" of a measurement.
+		if ( in_array( $variant, array( '', 'before' ), true ) && ! defined( 'TRIMWISE_SCANNING' ) ) {
 			define( 'TRIMWISE_SCANNING', true );
 		}
 		if ( ! defined( 'DONOTCACHEPAGE' ) ) {
@@ -56,12 +65,56 @@ class Trimwise_Collector {
 			return false;
 		}
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		$token = sanitize_text_field( wp_unslash( $_GET[ self::QUERY_VAR ] ) );
-		$scan  = Trimwise_Store::get( Trimwise_Store::SCAN );
-		if ( empty( $scan['token'] ) || empty( $scan['token_expires'] ) || time() > (int) $scan['token_expires'] ) {
+		return self::is_valid_token( Trimwise_Store::SCAN, sanitize_text_field( wp_unslash( $_GET[ self::QUERY_VAR ] ) ) );
+	}
+
+	/**
+	 * Which rules a measurement request must apply. Empty in any other request.
+	 *
+	 * @return string before|applied|testing or empty.
+	 */
+	public static function variant() {
+		static $variant = null;
+		if ( null === $variant ) {
+			$variant = '';
+			// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Authenticated by the measurement token.
+			if ( ! empty( $_GET[ self::MEASURE_VAR ] ) && isset( $_GET[ self::VARIANT_VAR ] ) && ! is_admin()
+				&& self::is_valid_token( Trimwise_Store::MEASURE, sanitize_text_field( wp_unslash( $_GET[ self::MEASURE_VAR ] ) ) ) ) {
+				$asked   = sanitize_key( wp_unslash( $_GET[ self::VARIANT_VAR ] ) );
+				$variant = in_array( $asked, array( 'before', 'applied', 'testing' ), true ) ? $asked : '';
+			}
+			// phpcs:enable
+		}
+		return $variant;
+	}
+
+	/**
+	 * Whether a token is the current one of a scan or a measurement.
+	 *
+	 * @param string $key   Option that keeps it.
+	 * @param string $token Token received.
+	 * @return bool
+	 */
+	private static function is_valid_token( $key, $token ) {
+		$data = Trimwise_Store::get( $key );
+		if ( empty( $data['token'] ) || empty( $data['token_expires'] ) || time() > (int) $data['token_expires'] ) {
 			return false;
 		}
-		return hash_equals( (string) $scan['token'], $token );
+		return hash_equals( (string) $data['token'], $token );
+	}
+
+	/**
+	 * Read a capture and delete it.
+	 *
+	 * @param string $token  Token.
+	 * @param string $target Target id.
+	 * @return array Empty if the request did not leave any.
+	 */
+	public static function take( $token, $target ) {
+		$transient = self::transient_key( $token, $target );
+		$capture   = get_transient( $transient );
+		delete_transient( $transient );
+		return is_array( $capture ) ? $capture : array();
 	}
 
 	/**
@@ -84,8 +137,9 @@ class Trimwise_Collector {
 		}
 		self::$stored = true;
 
+		$var = '' === self::variant() ? self::QUERY_VAR : self::MEASURE_VAR;
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		$token  = isset( $_GET[ self::QUERY_VAR ] ) ? sanitize_text_field( wp_unslash( $_GET[ self::QUERY_VAR ] ) ) : '';
+		$token  = isset( $_GET[ $var ] ) ? sanitize_text_field( wp_unslash( $_GET[ $var ] ) ) : '';
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		$target = isset( $_GET[ self::TARGET_VAR ] ) ? sanitize_key( wp_unslash( $_GET[ self::TARGET_VAR ] ) ) : '';
 		if ( '' === $target ) {
@@ -94,7 +148,7 @@ class Trimwise_Collector {
 
 		$data = array(
 			'context'   => Trimwise_Context::current(),
-			'final_url' => remove_query_arg( array( self::QUERY_VAR, self::TARGET_VAR ), self::current_url() ),
+			'final_url' => remove_query_arg( array( self::QUERY_VAR, self::TARGET_VAR, self::MEASURE_VAR, self::VARIANT_VAR ), self::current_url() ),
 			'scripts'   => self::describe( wp_scripts() ),
 			'styles'    => self::describe( wp_styles() ),
 			'time'      => time(),

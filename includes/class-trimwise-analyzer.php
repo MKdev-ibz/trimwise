@@ -276,7 +276,8 @@ class Trimwise_Analyzer {
 		ksort( $context_list );
 
 		$analysis = array(
-			'generated' => time(),
+			'generated'   => time(),
+			'environment' => isset( $scan['environment'] ) ? $scan['environment'] : array(),
 			'contexts'  => $context_list,
 			'proposals' => $proposals,
 			'doubtful'  => array_values( $doubtful ),

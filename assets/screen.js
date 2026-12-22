@@ -15,6 +15,7 @@
 		busy: false,
 		message: null,
 		rulesCode: null,
+		measure: null,
 	};
 
 	/* ---------- helpers ---------- */
@@ -79,10 +80,12 @@
 			ability( 'trimwise/get-status', 'GET' ),
 			ability( 'trimwise/get-report', 'GET' ),
 			ability( 'trimwise/get-test-errors', 'GET' ),
+			ability( 'trimwise/get-measure', 'GET' ),
 		] ).then( function ( results ) {
 			state.status = results[ 0 ];
 			state.report = results[ 1 ];
 			state.errors = results[ 2 ];
+			state.measure = results[ 3 ];
 			render();
 		} );
 	}
@@ -167,6 +170,42 @@
 			.catch( fail );
 	}
 
+	function restoreRules( id ) {
+		state.busy = true;
+		state.rulesCode = null;
+		render();
+		ability( 'trimwise/restore-rules', 'POST', { id: id } )
+			.then( function ( result ) {
+				var file = result.rules_file;
+				state.busy = false;
+				return loadAll().then( function () {
+					if ( file && file.error ) {
+						state.rulesCode = file.code || null;
+						setMessage( file.error, 'error' );
+						return;
+					}
+					setMessage( __( 'Previous rules restored. The ones you had are still in the list, in case you want them back. If you use a page cache, clear it.', 'trimwise' ), 'success' );
+				} );
+			} )
+			.catch( fail );
+	}
+
+	function runMeasure() {
+		var step = function ( report ) {
+			state.measure = report;
+			if ( report.finished ) {
+				state.busy = false;
+				setMessage( __( 'Measurement finished.', 'trimwise' ), 'success' );
+				return report;
+			}
+			setMessage( sprintf( /* translators: 1: pages measured, 2: total pages. */ __( 'Measuring pages: %1$d of %2$d…', 'trimwise' ), report.done, report.total ) );
+			return ability( 'trimwise/measure-next', 'POST' ).then( step );
+		};
+		state.busy = true;
+		setMessage( __( 'Preparing the measurement…', 'trimwise' ) );
+		ability( 'trimwise/start-measure', 'POST' ).then( step ).catch( fail );
+	}
+
 	function loadPlugins() {
 		state.busy = true;
 		setMessage( __( 'Looking for traces of each plugin (content, data, front end)… This can take a minute the first time.', 'trimwise' ) );
@@ -208,6 +247,7 @@
 		html += renderProposals();
 		html += renderTest();
 		html += renderApplied();
+		html += renderMeasure();
 		html += renderDoubtful();
 		html += renderPlugins();
 		app.innerHTML = html;
@@ -223,6 +263,18 @@
 		var body = '<p>' + esc( __( 'Trimwise requests a sample of your pages as an anonymous visitor: the front page, posts and pages of every template, archives, search results and a 404 page.', 'trimwise' ) ) + '</p>';
 		if ( s.started ) {
 			body += '<p class="description">' + esc( sprintf( /* translators: 1: date and time, 2: pages visited, 3: total pages. */ __( 'Last scan: %1$s — %2$d of %3$d pages visited.', 'trimwise' ), new Date( s.started * 1000 ).toLocaleString(), s.done, s.total ) ) + '</p>';
+		}
+		if ( state.status.changes && state.status.changes.length ) {
+			var changeLabels = {
+				updated: /* translators: 1: plugin or theme name, 2: old version, 3: new version. */ __( '%1$s updated from %2$s to %3$s', 'trimwise' ),
+				added: /* translators: %1$s: plugin or theme name. */ __( '%1$s activated', 'trimwise' ),
+				removed: /* translators: %1$s: plugin or theme name. */ __( '%1$s deactivated', 'trimwise' ),
+			};
+			body += '<div class="notice notice-warning inline"><p>' + esc( __( 'Something has changed since the last scan. An update may need files it did not use before, so scan again:', 'trimwise' ) ) + '</p><ul class="trimwise-changes">';
+			state.status.changes.forEach( function ( c ) {
+				body += '<li>' + esc( sprintf( changeLabels[ c.change ], c.name, c.from, c.to ) ) + '</li>';
+			} );
+			body += '</ul></div>';
 		}
 		body += '<p><button type="button" class="button button-primary" data-action="scan"' + ( state.busy ? ' disabled' : '' ) + '>' + esc( s.started ? __( 'Scan again', 'trimwise' ) : __( 'Scan the site', 'trimwise' ) ) + '</button></p>';
 		if ( state.report && state.report.errors && state.report.errors.length ) {
@@ -372,7 +424,7 @@
 		var file = state.status.rules_file;
 		var body = '';
 		if ( ! applied.length && ! file.exists ) {
-			body = '<p>' + esc( __( 'Nothing applied yet. Applied rules are written to a standalone file that keeps working after you delete Trimwise.', 'trimwise' ) ) + '</p>';
+			body = '<p>' + esc( __( 'Nothing applied yet. Applied rules are written to a standalone file that keeps working after you delete Trimwise.', 'trimwise' ) ) + '</p>' + renderHistory();
 			return section( 'trimwise-applied', '4', __( 'Apply', 'trimwise' ), body );
 		}
 		if ( applied.length ) {
@@ -388,8 +440,68 @@
 		if ( state.rulesCode ) {
 			body += '<p>' + esc( __( 'Save this code as wp-content/mu-plugins/trimwise-rules.php:', 'trimwise' ) ) + '</p><textarea class="large-text code" rows="12" readonly>' + esc( state.rulesCode ) + '</textarea>';
 		}
-		body += '<p class="description">' + esc( __( 'Once the file is written you can deactivate and delete Trimwise. To switch the rules off later: add ?trimwise_off=1 to a URL while logged in, add define( \'TRIMWISE_DISABLE_RULES\', true ); to wp-config.php, or delete the file.', 'trimwise' ) ) + '</p>';
+		body += '<p class="description">' + esc( __( 'Once the file is written you can deactivate and delete Trimwise. To switch the rules off later: add ?trimwise_off=1 to a URL while logged in, add define( \'TRIMWISE_DISABLE_RULES\', true ); to wp-config.php, or delete the file.', 'trimwise' ) ) + '</p>' + renderHistory();
 		return section( 'trimwise-applied', '4', __( 'Apply', 'trimwise' ), body );
+	}
+
+	function renderHistory() {
+		var list = ( state.report && state.report.history ) || [];
+		if ( ! list.length ) {
+			return '';
+		}
+		var body = '<details class="trimwise-history"><summary>' + esc( sprintf( /* translators: %d: number of previous sets of rules. */ __( 'Previous rules (%d)', 'trimwise' ), list.length ) ) + '</summary>' +
+			'<p class="description">' + esc( __( 'Each time the applied rules change, the ones you had are kept here. When you go back to them, the rules they did not include return to testing.', 'trimwise' ) ) + '</p>' +
+			'<table class="widefat striped"><thead><tr><th>' + esc( __( 'In use until', 'trimwise' ) ) + '</th><th>' + esc( __( 'Rules', 'trimwise' ) ) + '</th><th>' + esc( __( 'Compared with now', 'trimwise' ) ) + '</th><td></td></tr></thead><tbody>';
+		list.forEach( function ( h ) {
+			var same = ! h.adds && ! h.removes;
+			var date = new Date( h.until * 1000 ).toLocaleString();
+			body += '<tr><td>' + esc( date ) + '</td><td>' + esc( h.rules ) + '</td><td>' +
+				esc( same ? __( 'The same rules', 'trimwise' ) : sprintf( /* translators: 1: rules applied again, 2: rules no longer applied. */ __( '%1$d more, %2$d fewer', 'trimwise' ), h.adds, h.removes ) ) + '</td><td>' +
+				( same ? '' : '<button type="button" class="button" data-action="restore" data-id="' + esc( h.id ) + '" aria-label="' + esc( sprintf( /* translators: %s: date and time. */ __( 'Go back to the rules in use until %s', 'trimwise' ), date ) ) + '">' + esc( __( 'Go back to these', 'trimwise' ) ) + '</button>' ) + '</td></tr>';
+		} );
+		return body + '</tbody></table></details>';
+	}
+
+	function measureCell( totals, before ) {
+		var saved = before ? before.size - totals.size : 0;
+		var html = '<td>' + esc( sprintf( /* translators: 1: number of files, 2: size in KB. */ __( '%1$d files · %2$s', 'trimwise' ), totals.scripts + totals.styles, kb( totals.size ) ) );
+		if ( totals.compressed ) {
+			html += '<br><span class="description">' + esc( sprintf( /* translators: %s: size in KB. */ __( '%s compressed', 'trimwise' ), kb( totals.compressed ) ) ) + '</span>';
+		}
+		if ( saved > 0 ) {
+			html += '<br><span class="trimwise-badge">' + esc( sprintf( /* translators: 1: number of files, 2: size in KB, 3: percentage. */ __( '%1$d fewer files, −%2$s (%3$d%%)', 'trimwise' ), before.scripts + before.styles - totals.scripts - totals.styles, kb( saved ), Math.round( saved * 100 / before.size ) ) ) + '</span>';
+		} else if ( before ) {
+			html += '<br><span class="description">' + esc( __( 'No savings', 'trimwise' ) ) + '</span>';
+		}
+		return html + '</td>';
+	}
+
+	function renderMeasure() {
+		if ( ! rulesIn( 'testing' ).length && ! rulesIn( 'applied' ).length ) {
+			return '';
+		}
+		var m = state.measure || { items: [] };
+		var body = '<p>' + esc( __( 'Trimwise requests a page of each type with rules, with and without them, and adds up the scripts and styles it loads.', 'trimwise' ) ) + '</p>';
+		if ( m.measured ) {
+			body += '<p class="description">' + esc( sprintf( /* translators: %s: date and time. */ __( 'Last measurement: %s', 'trimwise' ), new Date( m.measured * 1000 ).toLocaleString() ) ) + '</p>';
+			if ( m.outdated && ! state.busy ) {
+				body += '<div class="notice notice-warning inline"><p>' + esc( __( 'The rules have changed since this measurement. Measure again.', 'trimwise' ) ) + '</p></div>';
+			}
+			body += '<table class="widefat striped"><thead><tr><th>' + esc( __( 'Page type', 'trimwise' ) ) + '</th><th>' + esc( __( 'Without rules', 'trimwise' ) ) + '</th><th>' + esc( __( 'With the applied rules', 'trimwise' ) ) + '</th>' +
+				( m.testing ? '<th>' + esc( __( 'Adding the ones under test', 'trimwise' ) ) + '</th>' : '' ) + '</tr></thead><tbody>';
+			m.items.forEach( function ( item ) {
+				body += '<tr><td><strong>' + esc( item.label ) + '</strong>' + ( item.url ? '<br><a href="' + esc( item.url ) + '" target="_blank" rel="noopener">' + esc( item.url.replace( trimwiseAdmin.homeUrl, '/' ) ) + '</a>' : '' ) + '</td>';
+				if ( item.status === 'done' ) {
+					body += measureCell( item.before ) + measureCell( item.applied, item.before ) + ( m.testing ? measureCell( item.testing, item.before ) : '' );
+				} else {
+					body += '<td colspan="' + ( m.testing ? 3 : 2 ) + '">' + esc( item.error || __( 'Pending', 'trimwise' ) ) + '</td>';
+				}
+				body += '</tr>';
+			} );
+			body += '</tbody></table><p class="description">' + esc( __( 'Compressed is an estimate of what travels to the browser if your server compresses files. The size of files from other servers is not included.', 'trimwise' ) ) + '</p>';
+		}
+		body += '<p><button type="button" class="button" data-action="measure"' + ( state.busy ? ' disabled' : '' ) + '>' + esc( m.measured ? __( 'Measure again', 'trimwise' ) : __( 'Measure the savings', 'trimwise' ) ) + '</button></p>';
+		return section( 'trimwise-measure', '5', __( 'Savings', 'trimwise' ), body );
 	}
 
 	function renderDoubtful() {
@@ -501,6 +613,12 @@
 				break;
 			case 'write-file':
 				writeFile();
+				break;
+			case 'restore':
+				restoreRules( button.getAttribute( 'data-id' ) );
+				break;
+			case 'measure':
+				runMeasure();
 				break;
 			case 'plugins':
 				loadPlugins();

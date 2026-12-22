@@ -48,6 +48,7 @@ class Trimwise_Scanner {
 			'token'         => wp_generate_password( 32, false ),
 			'token_expires' => time() + 3 * HOUR_IN_SECONDS,
 			'started'       => time(),
+			'environment'   => Trimwise_Changes::environment(),
 			'targets'       => $plan['targets'],
 			'coverage'      => $plan['coverage'],
 			'results'       => array(),
@@ -469,23 +470,15 @@ class Trimwise_Scanner {
 	}
 
 	/**
-	 * Request a target and evaluate what it loaded.
+	 * Request a page of the site as an anonymous visitor.
 	 *
-	 * @param array $scan   Scan data.
-	 * @param array $target Target.
-	 * @return array
+	 * @param string $url  URL.
+	 * @param array  $args Query args for the collector.
+	 * @return array|WP_Error Response.
 	 */
-	private static function fetch( array $scan, array $target ) {
-		$url = add_query_arg(
-			array(
-				Trimwise_Collector::QUERY_VAR  => $scan['token'],
-				Trimwise_Collector::TARGET_VAR => $target['id'],
-			),
-			$target['url']
-		);
-
-		$response = wp_remote_get(
-			$url,
+	public static function request( $url, array $args ) {
+		return wp_remote_get(
+			add_query_arg( $args, $url ),
 			array(
 				'timeout'     => 30,
 				'redirection' => 3,
@@ -493,6 +486,23 @@ class Trimwise_Scanner {
 				'sslverify'   => apply_filters( 'https_local_ssl_verify', false ), // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Core filter for loopback requests.
 				'headers'     => array( 'Cache-Control' => 'no-cache' ),
 				'user-agent'  => 'Trimwise/' . TRIMWISE_VERSION . '; ' . home_url( '/' ),
+			)
+		);
+	}
+
+	/**
+	 * Request a target and evaluate what it loaded.
+	 *
+	 * @param array $scan   Scan data.
+	 * @param array $target Target.
+	 * @return array
+	 */
+	private static function fetch( array $scan, array $target ) {
+		$response = self::request(
+			$target['url'],
+			array(
+				Trimwise_Collector::QUERY_VAR  => $scan['token'],
+				Trimwise_Collector::TARGET_VAR => $target['id'],
 			)
 		);
 
@@ -503,11 +513,8 @@ class Trimwise_Scanner {
 			);
 		}
 
-		$transient = Trimwise_Collector::transient_key( $scan['token'], $target['id'] );
-		$capture   = get_transient( $transient );
-		delete_transient( $transient );
-
-		if ( ! is_array( $capture ) ) {
+		$capture = Trimwise_Collector::take( $scan['token'], $target['id'] );
+		if ( ! $capture ) {
 			return array(
 				'status' => 'error',
 				/* translators: %d: HTTP status code. */

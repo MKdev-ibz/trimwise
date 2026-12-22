@@ -20,6 +20,9 @@ class Trimwise_Store {
 	const ANALYSIS    = 'trimwise_analysis';
 	const RULES       = 'trimwise_rules';
 	const TEST_ERRORS = 'trimwise_test_errors';
+	const MEASURE     = 'trimwise_measure';
+	const HISTORY     = 'trimwise_history';
+	const DISMISSED   = 'trimwise_dismissed';
 
 	/**
 	 * All option names, for uninstall.
@@ -27,7 +30,7 @@ class Trimwise_Store {
 	 * @return string[]
 	 */
 	public static function all_keys() {
-		return array( self::SCAN, self::HINTS, self::ANALYSIS, self::RULES, self::TEST_ERRORS );
+		return array( self::SCAN, self::HINTS, self::ANALYSIS, self::RULES, self::TEST_ERRORS, self::MEASURE, self::HISTORY, self::DISMISSED );
 	}
 
 	/**

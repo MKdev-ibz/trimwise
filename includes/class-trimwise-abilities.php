@@ -94,7 +94,7 @@ class Trimwise_Abilities {
 			array_merge(
 				self::base(
 					__( 'Get Trimwise status', 'trimwise' ),
-					__( 'Returns the scan progress, how many proposals and rules exist, whether test mode is on for the current user and whether the rules file exists. Call this first.', 'trimwise' ),
+					__( 'Returns the scan progress, how many proposals and rules exist, whether test mode is on for the current user, whether the rules file exists and which plugins or themes changed since the last analysis (if any did, scan again). Call this first.', 'trimwise' ),
 					$ro
 				),
 				array(
@@ -165,7 +165,7 @@ class Trimwise_Abilities {
 			array_merge(
 				self::base(
 					__( 'Get the report', 'trimwise' ),
-					__( 'Returns the last analysis (page types with their sample URLs, proposals, doubtful assets, scan errors) and the stored rules with their status.', 'trimwise' ),
+					__( 'Returns the last analysis (page types with their sample URLs, proposals, doubtful assets, scan errors), the stored rules with their status and the previous sets of applied rules.', 'trimwise' ),
 					$ro
 				),
 				array(
@@ -302,6 +302,77 @@ class Trimwise_Abilities {
 		);
 
 		wp_register_ability(
+			'trimwise/restore-rules',
+			array_merge(
+				self::base(
+					__( 'Restore previous rules', 'trimwise' ),
+					__( 'Applies again a previous set of rules from the history that trimwise/get-report returns. Rules that were not in that set go back to testing. The current set is kept in the history, so this can be undone. Rewrites the rules file if there was one.', 'trimwise' ),
+					$rw
+				),
+				array(
+					'execute_callback' => array( __CLASS__, 'restore_rules' ),
+					'input_schema'     => array(
+						'type'                 => 'object',
+						'properties'           => array(
+							'id' => array(
+								'type'        => 'string',
+								'description' => __( 'Id of the history entry.', 'trimwise' ),
+							),
+						),
+						'required'             => array( 'id' ),
+						'additionalProperties' => false,
+					),
+					'output_schema'    => $object,
+				)
+			)
+		);
+
+		wp_register_ability(
+			'trimwise/start-measure',
+			array_merge(
+				self::base(
+					__( 'Start a measurement', 'trimwise' ),
+					__( 'Prepares the before and after measurement: one sampled page for each page type with rules. Then call trimwise/measure-next until it returns finished=true.', 'trimwise' ),
+					$rw
+				),
+				array(
+					'execute_callback' => array( 'Trimwise_Measure', 'start' ),
+					'output_schema'    => $object,
+				)
+			)
+		);
+
+		wp_register_ability(
+			'trimwise/measure-next',
+			array_merge(
+				self::base(
+					__( 'Measure the next page', 'trimwise' ),
+					__( 'Requests the next page without rules, with the applied rules and, if there are any, also with the rules under test. Returns the number of scripts and styles it loads and their size in each case.', 'trimwise' ),
+					$rw
+				),
+				array(
+					'execute_callback' => array( 'Trimwise_Measure', 'next' ),
+					'output_schema'    => $object,
+				)
+			)
+		);
+
+		wp_register_ability(
+			'trimwise/get-measure',
+			array_merge(
+				self::base(
+					__( 'Get the measurement', 'trimwise' ),
+					__( 'Returns the last before and after measurement. outdated is true when the rules have changed since then.', 'trimwise' ),
+					$ro
+				),
+				array(
+					'execute_callback' => array( 'Trimwise_Measure', 'report' ),
+					'output_schema'    => $object,
+				)
+			)
+		);
+
+		wp_register_ability(
 			'trimwise/get-rules-file',
 			array_merge(
 				self::base(
@@ -347,6 +418,7 @@ class Trimwise_Abilities {
 				'proposals' => isset( $analysis['proposals'] ) ? count( $analysis['proposals'] ) : 0,
 				'doubtful'  => isset( $analysis['doubtful'] ) ? count( $analysis['doubtful'] ) : 0,
 			),
+			'changes'    => Trimwise_Changes::since_analysis(),
 			'rules'      => $counts,
 			'test_mode'  => Trimwise_Test_Mode::is_enabled_for_user(),
 			'test_errors' => count( Trimwise_Store::get( Trimwise_Store::TEST_ERRORS ) ),
@@ -410,7 +482,9 @@ class Trimwise_Abilities {
 			}
 			unset( $proposal );
 		}
-		$analysis['rules'] = array_values( $rules );
+		unset( $analysis['environment'] );
+		$analysis['rules']   = array_values( $rules );
+		$analysis['history'] = Trimwise_Rules::history();
 		return $analysis;
 	}
 
@@ -437,6 +511,24 @@ class Trimwise_Abilities {
 		}
 		$response = array( 'rules' => array_values( $rules ) );
 		if ( Trimwise_Generator::exists() && ( $had_applied || Trimwise_Rules::grouped( 'applied' ) ) ) {
+			$response['rules_file'] = self::write_rules_file();
+		}
+		return $response;
+	}
+
+	/**
+	 * Restore previous rules.
+	 *
+	 * @param array $input Input.
+	 * @return array|WP_Error
+	 */
+	public static function restore_rules( $input ) {
+		$result = Trimwise_Rules::restore( sanitize_key( $input['id'] ) );
+		if ( is_wp_error( $result ) ) {
+			return $result;
+		}
+		$response = array( 'rules' => array_values( Trimwise_Rules::all() ) );
+		if ( $result['file'] ) {
 			$response['rules_file'] = self::write_rules_file();
 		}
 		return $response;

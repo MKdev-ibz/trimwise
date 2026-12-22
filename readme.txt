@@ -4,7 +4,7 @@ Tags: performance, unload scripts, asset cleanup, page speed, abilities
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.1.3
+Stable tag: 0.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -20,6 +20,7 @@ Most sites load every plugin's JavaScript and CSS on every page: the booking cal
 2. **Analyze.** It reads each file and extracts what it looks for in the page (ids, classes, data attributes). If a file is loaded on a type of page and none of those things exists on any sampled page of that type, it is proposed for unloading. Files other used scripts depend on are always kept.
 3. **Test.** Proposals you select are applied only for you, the administrator, while test mode is on. Browse your site: Trimwise records any JavaScript error and shows it next to the page type.
 4. **Apply.** Rules you approve are written to `wp-content/mu-plugins/trimwise-rules.php`, a small standalone file. It keeps working after you deactivate and delete Trimwise.
+5. **Measure.** Trimwise requests a page of each type with and without your rules and shows how many files and KB you save.
 
 Trimwise is conservative on purpose: when it cannot tell whether a file is used, it does not propose it.
 
@@ -47,6 +48,14 @@ No. Once the rules file is written, you can deactivate and delete the plugin. De
 
 Nothing changes for visitors until you apply a rule, and you test every rule yourself first. Still, check pop-ups, sliders, forms and other interactive parts while in test mode: some scripts only act after a click.
 
+= Can I go back to the rules I had before? =
+
+Yes. Each time the applied rules change, the previous ones are kept (the last 10 sets) and you can go back to any of them from the **Apply** step.
+
+= What happens when I update a plugin? =
+
+An update may need a file it did not use before. While Trimwise is installed, it compares your plugins and theme with those of the last scan and, if something has changed, asks you to scan again. If you have deleted Trimwise, install it again after big updates to check.
+
 = What if my server does not allow writing files? =
 
 Trimwise shows the code of the rules file so you can upload it yourself. Until then it applies the approved rules itself.
@@ -71,6 +80,13 @@ No. Trimwise only requests pages of your own site (loopback requests, like the o
 4. Plugin usage: traces of use found for each active plugin.
 
 == Changelog ==
+
+= 0.2.0 - 2026-12-21 =
+* New: measure the savings. Files and KB of a page of each type with and without your rules.
+* New: go back to previous rules. The last 10 sets of applied rules are kept.
+* New: Trimwise asks for another scan when a plugin or theme is updated, activated or deactivated after the last one. Scan once after updating to start noting changes.
+* New abilities: `trimwise/start-measure`, `trimwise/measure-next`, `trimwise/get-measure` and `trimwise/restore-rules`.
+* Deleting the plugin on a multisite network now cleans every site.
 
 = 0.1.3 - 2026-12-21 =
 * Fixed: attributes written without quotes or without spaces between them are now read, so what they use is no longer proposed for removal.

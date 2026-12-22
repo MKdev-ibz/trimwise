@@ -97,6 +97,19 @@
 	max-width: 1100px;
 }
 
+.trimwise-changes {
+	margin: 0 0 10px 18px;
+	list-style: disc;
+}
+
+.trimwise-history {
+	margin-top: 16px;
+}
+
+.trimwise-history > summary {
+	cursor: pointer;
+}
+
 .trimwise-list li {
 	margin-bottom: 8px;
 }

@@ -21,6 +21,11 @@ class Trimwise_Rules {
 	const STATUSES = array( 'testing', 'applied', 'rejected' );
 
 	/**
+	 * Previous sets of applied rules that are kept.
+	 */
+	const MAX_HISTORY = 10;
+
+	/**
 	 * Hook in.
 	 */
 	public static function init() {
@@ -111,8 +116,95 @@ class Trimwise_Rules {
 			/* translators: %s: comma separated rule ids. */
 			return new WP_Error( 'trimwise_unknown_rule', sprintf( __( 'Unknown rule ids: %s. Run an analysis first.', 'trimwise' ), implode( ', ', $unknown ) ) );
 		}
-		Trimwise_Store::set( Trimwise_Store::RULES, $rules );
+		self::save( $rules );
 		return $rules;
+	}
+
+	/**
+	 * Save the rules. If the applied ones change, the previous set is kept so
+	 * it can be restored.
+	 *
+	 * @param array $rules All rules, keyed by id.
+	 */
+	private static function save( array $rules ) {
+		$before = self::applied_in( self::all() );
+		$after  = self::applied_in( $rules );
+		if ( array_diff_key( $before, $after ) || array_diff_key( $after, $before ) ) {
+			$history = Trimwise_Store::get( Trimwise_Store::HISTORY );
+			array_unshift(
+				$history,
+				array(
+					'id'    => strtolower( wp_generate_password( 12, false ) ),
+					'until' => time(),
+					'file'  => Trimwise_Generator::exists(),
+					'rules' => $before,
+				)
+			);
+			Trimwise_Store::set( Trimwise_Store::HISTORY, array_slice( $history, 0, self::MAX_HISTORY ) );
+		}
+		Trimwise_Store::set( Trimwise_Store::RULES, $rules );
+	}
+
+	/**
+	 * Applied rules of a list.
+	 *
+	 * @param array $rules Rules keyed by id.
+	 * @return array
+	 */
+	private static function applied_in( array $rules ) {
+		return array_filter(
+			$rules,
+			static function ( $rule ) {
+				return 'applied' === $rule['status'];
+			}
+		);
+	}
+
+	/**
+	 * Previous sets of applied rules, newest first, compared with the current one.
+	 *
+	 * @return array[] List of { id, until, rules, adds, removes }.
+	 */
+	public static function history() {
+		$current = self::applied_in( self::all() );
+		$list    = array();
+		foreach ( Trimwise_Store::get( Trimwise_Store::HISTORY ) as $entry ) {
+			$list[] = array(
+				'id'      => $entry['id'],
+				'until'   => (int) $entry['until'],
+				'rules'   => count( $entry['rules'] ),
+				'adds'    => count( array_diff_key( $entry['rules'], $current ) ),
+				'removes' => count( array_diff_key( $current, $entry['rules'] ) ),
+			);
+		}
+		return $list;
+	}
+
+	/**
+	 * Apply a previous set of rules again. The rules that were not in it go
+	 * back to testing, and the current set stays in the history.
+	 *
+	 * @param string $id History entry.
+	 * @return array|WP_Error { file: whether the rules file has to be written }
+	 */
+	public static function restore( $id ) {
+		$entries = array_column( Trimwise_Store::get( Trimwise_Store::HISTORY ), null, 'id' );
+		if ( ! isset( $entries[ $id ] ) ) {
+			return new WP_Error( 'trimwise_unknown_history', __( 'Those previous rules are no longer kept.', 'trimwise' ) );
+		}
+		$entry = $entries[ $id ];
+		$rules = self::all();
+		foreach ( array_keys( array_diff_key( self::applied_in( $rules ), $entry['rules'] ) ) as $rule_id ) {
+			$rules[ $rule_id ]['status']  = 'testing';
+			$rules[ $rule_id ]['changed'] = time();
+		}
+		foreach ( $entry['rules'] as $rule_id => $rule ) {
+			$rule['changed']   = time();
+			$rules[ $rule_id ] = $rule;
+		}
+		$file = $entry['file'] || Trimwise_Generator::exists();
+		self::save( $rules );
+		return array( 'file' => $file );
 	}
 
 	/**
@@ -155,7 +247,7 @@ class Trimwise_Rules {
 			return;
 		}
 		$groups = array();
-		if ( Trimwise_Test_Mode::is_active() ) {
+		if ( Trimwise_Test_Mode::is_active() || 'testing' === Trimwise_Collector::variant() ) {
 			$groups[] = self::grouped( 'testing' );
 		}
 		if ( ! defined( 'TRIMWISE_RULES_FILE_LOADED' ) ) {
